@@ -12,6 +12,14 @@ to `main` publishes every changed version at once, so when merging, rename
 
 ## Unreleased
 
+### wpewebkit 1:2.54.4-1
+
+- On the 32-bit boards, web pages in Omaweb work again: their JavaScript
+  sees `setTimeout`, `location`, `fetch` and the rest of the window, which
+  Arch Linux ARM's WebKit 2.54 build lost there (its bindings generator
+  needs 64-bit Perl). [orchard] carries WebKit for armv7h with the fix;
+  64-bit boards keep Arch Linux ARM's, which was never affected.
+
 ### omarchy-a 0.4.10-7
 
 - Omaweb, the very light browser, and Camera come with Omarchy A on every

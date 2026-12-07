@@ -51,13 +51,13 @@ ARCHES = BASES['arch']['arches']
 REPOSITORY = os.environ.get('GITHUB_REPOSITORY', 'OrchardLinux/packages')
 # Packages whose compile is long enough for a compiler cache to pay, and the
 # cache's size: one build's objects, or the oldest of them are evicted while it runs.
-CCACHE = {'mesa': '2G'}
+CCACHE = {'mesa': '2G', 'wpewebkit': '6G'}
 # Minutes a build job may take: Qt's base compiles for hours on the 4-core runners.
 # GitHub stops a hosted job at 360. A package with a compiler cache stops its build
 # shortly before its limit and saves the cache (the workflow), so a run of the job
-# again continues where it stopped.
+# again continues where it stopped: WebKit on armv7h may take more than one.
 TIMEOUT = 90
-TIMEOUTS = {}
+TIMEOUTS = {'wpewebkit': 360}
 ORCHARD = 'OrchardLinux/orchard'
 
 
