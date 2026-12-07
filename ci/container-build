@@ -56,7 +56,7 @@ sed -i "s/^#\?MAKEFLAGS=.*/MAKEFLAGS=\"-j$(nproc)\"/; s/^PKGEXT=.*/PKGEXT='.pkg.
 # No separate -debug packages: the repository carries what tablets install.
 sed -i '/^OPTIONS=/{s/!debug/debug/; s/\bdebug\b/!debug/}' /etc/makepkg.conf
 as_builder=(runuser -u builder -- env HOME=/home/builder PKGDEST=/out PACKAGER="${PACKAGER:-OrchardLinux packages (CI)}"
-  CCACHE_DIR=/ccache CCACHE_BASEDIR=/build CCACHE_NOHASHDIR=1 CCACHE_MAXSIZE=2G)
+  CCACHE_DIR=/ccache CCACHE_BASEDIR=/build CCACHE_NOHASHDIR=1 CCACHE_MAXSIZE="${CCACHE_MAXSIZE:-2G}")
 cd "$build"
 test "$("${as_builder[@]}" bash -c 'source /etc/makepkg.conf; echo "$CARCH"')" = "$ORCHARD_ARCH"
 
@@ -71,12 +71,26 @@ fi
 
 [[ ! -d /ccache ]] || "${as_builder[@]}" ccache --zero-stats >/dev/null
 started=$(date +%s)
-"${as_builder[@]}" makepkg --noconfirm
+# With DEADLINE (ci/build-package), makepkg stops then, in time for CI to save
+# the compiler cache; the next build continues from it.
+limit=()
+if [[ -n ${DEADLINE:-} ]]; then
+  (( DEADLINE > started )) || { echo "container-build: $package: no time left before the deadline" >&2; exit 1; }
+  limit=(timeout --kill-after=2m "$(( DEADLINE - started ))")
+fi
+status=0
+"${limit[@]}" "${as_builder[@]}" makepkg --noconfirm || status=$?
 if [[ -d /ccache ]]; then
-  # Keep only what this build used, so the saved cache stays one build large.
-  "${as_builder[@]}" ccache --evict-older-than "$(( $(date +%s) - started + 60 ))s" >/dev/null
+  # Keep only what this build used, so the saved cache stays one build large. An
+  # unfinished build keeps all of it: the next one needs what this one did not reach.
+  (( status != 0 )) || "${as_builder[@]}" ccache --evict-older-than "$(( $(date +%s) - started + 60 ))s" >/dev/null
   "${as_builder[@]}" ccache --show-stats
 fi
+if (( ${#limit[@]} && (status == 124 || status == 137) )); then
+  echo "::warning::$package stopped at its time limit after $(( ($(date +%s) - started) / 60 )) minutes;" \
+    "what compiled is in the compiler cache: run the build again to continue"
+fi
+(( status == 0 )) || exit "$status"
 
 # Exactly the planned package, for this architecture.
 file=$(ls /out/"$package"-*.pkg.tar.zst)

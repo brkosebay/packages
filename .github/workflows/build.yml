@@ -45,33 +45,47 @@ jobs:
     # 90 minutes, longer for the few packages that need it (tools/pkgrepo TIMEOUTS).
     timeout-minutes: ${{ matrix.timeout }}
     steps:
+      - run: echo "JOB_STARTED=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       # The compiler cache of the package's last build: only what changed in
-      # its source compiles again.
+      # its source compiles again. After a build that did not finish, that
+      # build's cache (saved below), so running the job again continues it.
       - uses: actions/cache/restore@v4
         if: matrix.ccache
         id: ccache
         with:
           path: .ccache
           key: ccache-${{ matrix.package }}-${{ matrix.base }}-${{ matrix.arch }}-${{ hashFiles(format('packages/{0}/**', matrix.package)) }}
-          restore-keys: ccache-${{ matrix.package }}-${{ matrix.base }}-${{ matrix.arch }}-
+          restore-keys: |
+            ccache-${{ matrix.package }}-${{ matrix.base }}-${{ matrix.arch }}-${{ hashFiles(format('packages/{0}/**', matrix.package)) }}-
+            ccache-${{ matrix.package }}-${{ matrix.base }}-${{ matrix.arch }}-
       - name: Build
+        id: build
         env:
           CCACHE: ${{ matrix.ccache && '1' || '' }}
+          CCACHE_MAXSIZE: ${{ matrix.ccache_size }}
+          TIMEOUT: ${{ matrix.timeout }}
           BASE: ${{ matrix.base }}
           PACKAGE: ${{ matrix.package }}
           ARCH: ${{ matrix.arch }}
           VERSION: ${{ matrix.version }}
           # Not set yet: apk packages are signed with a key made per build until it exists (docs/signing.md).
           ORCHARD_APK_KEY: ${{ secrets.ORCHARD_APK_KEY }}
-        run: ci/build-package "$BASE" "$PACKAGE" "$ARCH" "$VERSION"
+        run: |
+          # With a compiler cache, the build stops 15 minutes before the job's
+          # limit, so that the cache is still saved (below).
+          [[ $CCACHE != 1 ]] || export DEADLINE=$(( JOB_STARTED + (TIMEOUT - 15) * 60 ))
+          ci/build-package "$BASE" "$PACKAGE" "$ARCH" "$VERSION"
+      # Also after a build that failed or stopped at its time limit: what
+      # compiled is kept. A cache key is written once, so such a build saves
+      # under a key of its own run, which the next run restores first.
       - uses: actions/cache/save@v4
-        if: matrix.ccache && steps.ccache.outputs.cache-hit != 'true'
+        if: ${{ !cancelled() && matrix.ccache && (steps.build.outcome == 'failure' || (steps.build.outcome == 'success' && steps.ccache.outputs.cache-hit != 'true')) }}
         with:
           path: .ccache
-          key: ${{ steps.ccache.outputs.cache-primary-key }}
+          key: ${{ steps.build.outcome == 'success' && steps.ccache.outputs.cache-primary-key || format('{0}-partial-{1}-{2}', steps.ccache.outputs.cache-primary-key, github.run_id, github.run_attempt) }}
       - uses: actions/upload-artifact@v4
         with:
           name: package-${{ matrix.base }}-${{ matrix.arch }}-${{ matrix.package }}

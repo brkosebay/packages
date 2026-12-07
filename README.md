@@ -216,7 +216,11 @@ Alpine's official image (the release minimal-linux uses), `armv7` in its
 Linux ARM image; `armv7h` in Arch Linux ARM's official ARMv7 root, run by the
 runner's 64-bit kernel in 32-bit mode, without emulation. Each build first
 updates its container fully, installs what the recipe names, and runs
-`makepkg` as an unprivileged user. Mesa keeps a compiler cache between builds.
+`makepkg` as an unprivileged user. Mesa keeps a compiler cache between
+builds (`tools/pkgrepo` CCACHE). Such a build stops 15 minutes before its job's
+time limit (TIMEOUTS; GitHub stops a hosted job at 360 minutes) and, like a
+failed one, still saves its cache: running the job again continues where it
+stopped.
 
 Locally, on an arm64 Linux host with Docker, or a Mac with Podman's VM:
 

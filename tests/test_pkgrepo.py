@@ -181,6 +181,9 @@ class Plan(unittest.TestCase):
         timeouts = {b['package']: b['timeout'] for b in builds}
         self.assertEqual(timeouts['labwc'], 90)
         self.assertEqual(timeouts['mesa'], 300)
+        caches = {b['package']: (b['ccache'], b['ccache_size']) for b in builds}
+        self.assertEqual(caches['labwc'], (False, ''))
+        self.assertEqual(caches['mesa'], (True, '2G'))
 
     def test_a_package_without_a_recipe_is_dropped_from_the_index(self):
         published = self.everything()

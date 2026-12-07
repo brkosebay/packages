@@ -9,6 +9,10 @@
 #   LOCAL_REPO=DIR  packages built before this one (*.pkg.tar.zst, Arch only):
 #                   the build takes them ahead of the published [orchard]
 #   PACKAGER=TEXT   the packager the package names (default: the CI's)
+#   DEADLINE=TIME   stop makepkg at TIME (seconds since the epoch) and fail (Arch
+#                   only); with CCACHE=1 what compiled so far stays in .ccache/, so
+#                   the next build continues from there
+#   CCACHE_MAXSIZE=SIZE  the compiler cache's size (default 2G)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(dirname "$here")
@@ -20,7 +24,9 @@ mounts=(-v "$repo:/repo:ro,z" -v "$out:/out:z")
 if [[ ${CCACHE:-} == 1 ]]; then
   mkdir -p "$repo/.ccache"
   mounts+=(-v "$repo/.ccache:/ccache:z")
+  [[ -z ${CCACHE_MAXSIZE:-} ]] || mounts+=(-e CCACHE_MAXSIZE)
 fi
+[[ -z ${DEADLINE:-} ]] || mounts+=(-e DEADLINE)
 if [[ $base == alpine ]]; then
   # The signing key, when the repository has one (docs/signing.md); else abuild makes one for this build.
   [[ -z ${ORCHARD_APK_KEY:-} ]] || mounts+=(-e ORCHARD_APK_KEY)
