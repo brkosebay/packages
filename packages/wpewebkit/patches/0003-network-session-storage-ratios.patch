@@ -1,0 +1,110 @@
+diff --git a/Source/WebKit/UIProcess/API/glib/WebKitNetworkSession.cpp b/Source/WebKit/UIProcess/API/glib/WebKitNetworkSession.cpp
+index 0987d11..f0411ae 100644
+--- a/Source/WebKit/UIProcess/API/glib/WebKitNetworkSession.cpp
++++ b/Source/WebKit/UIProcess/API/glib/WebKitNetworkSession.cpp
+@@ -62,6 +62,8 @@ enum {
+     PROP_DATA_DIRECTORY,
+     PROP_CACHE_DIRECTORY,
+     PROP_IS_EPHEMERAL,
++    PROP_ORIGIN_STORAGE_RATIO,
++    PROP_TOTAL_STORAGE_RATIO,
+ 
+     N_PROPERTIES
+ };
+@@ -91,6 +93,8 @@ struct _WebKitNetworkSessionPrivate {
+ 
+     CString dataDirectory;
+     CString cacheDirectory;
++    double originStorageRatio { -1 };
++    double totalStorageRatio { -1 };
+ 
+     HashSet<String> dnsPrefetchedHosts;
+     PAL::HysteresisActivity dnsPrefetchHystereris;
+@@ -126,6 +130,12 @@ static void webkitNetworkSessionSetProperty(GObject* object, guint propID, const
+         if (g_value_get_boolean(value))
+             session->priv->websiteDataManager = adoptGRef(WEBKIT_WEBSITE_DATA_MANAGER(g_object_new(WEBKIT_TYPE_WEBSITE_DATA_MANAGER, "is-ephemeral", TRUE, nullptr)));
+         break;
++    case PROP_ORIGIN_STORAGE_RATIO:
++        session->priv->originStorageRatio = g_value_get_double(value);
++        break;
++    case PROP_TOTAL_STORAGE_RATIO:
++        session->priv->totalStorageRatio = g_value_get_double(value);
++        break;
+     default:
+         G_OBJECT_WARN_INVALID_PROPERTY_ID(object, propID, paramSpec);
+     }
+@@ -139,7 +149,8 @@ static void webkitNetworkSessionConstructed(GObject* object)
+     if (!priv->websiteDataManager) {
+         priv->websiteDataManager = adoptGRef(webkitWebsiteDataManagerCreate(
+             !priv->dataDirectory.isNull() ? WTF::move(priv->dataDirectory) : WebsiteDataStore::defaultBaseDataDirectory().utf8(),
+-            !priv->cacheDirectory.isNull() ? WTF::move(priv->cacheDirectory) : WebsiteDataStore::defaultBaseCacheDirectory().utf8())
++            !priv->cacheDirectory.isNull() ? WTF::move(priv->cacheDirectory) : WebsiteDataStore::defaultBaseCacheDirectory().utf8(),
++            priv->originStorageRatio, priv->totalStorageRatio)
+         );
+     }
+ 
+@@ -198,6 +209,34 @@ static void webkit_network_session_class_init(WebKitNetworkSessionClass* session
+             FALSE,
+             static_cast<GParamFlags>(WEBKIT_PARAM_READWRITE | G_PARAM_CONSTRUCT_ONLY));
+ 
++    /**
++     * WebKitNetworkSession:origin-storage-ratio:
++     *
++     * The share of the data directory's volume that every origin can use for data storage,
++     * passed to the session's #WebKitWebsiteDataManager:origin-storage-ratio. A value of -1.0,
++     * the default, means WebKit's default quota (1 GiB). Ignored for an ephemeral session.
++     */
++    sObjProperties[PROP_ORIGIN_STORAGE_RATIO] =
++        g_param_spec_double(
++            "origin-storage-ratio",
++            nullptr, nullptr,
++            -1.0, 1.0, -1.0,
++            static_cast<GParamFlags>(WEBKIT_PARAM_WRITABLE | G_PARAM_CONSTRUCT_ONLY));
++
++    /**
++     * WebKitNetworkSession:total-storage-ratio:
++     *
++     * The share of the data directory's volume that all origins together can use for data
++     * storage, passed to the session's #WebKitWebsiteDataManager:total-storage-ratio. A value
++     * of -1.0, the default, means no limit. Ignored for an ephemeral session.
++     */
++    sObjProperties[PROP_TOTAL_STORAGE_RATIO] =
++        g_param_spec_double(
++            "total-storage-ratio",
++            nullptr, nullptr,
++            -1.0, 1.0, -1.0,
++            static_cast<GParamFlags>(WEBKIT_PARAM_WRITABLE | G_PARAM_CONSTRUCT_ONLY));
++
+     g_object_class_install_properties(gObjectClass, N_PROPERTIES, sObjProperties.data());
+ 
+     /**
+diff --git a/Source/WebKit/UIProcess/API/glib/WebKitWebsiteDataManager.cpp b/Source/WebKit/UIProcess/API/glib/WebKitWebsiteDataManager.cpp
+index 86359cb..6c0f18b 100644
+--- a/Source/WebKit/UIProcess/API/glib/WebKitWebsiteDataManager.cpp
++++ b/Source/WebKit/UIProcess/API/glib/WebKitWebsiteDataManager.cpp
+@@ -569,9 +569,10 @@ WebKit::WebsiteDataStore& webkitWebsiteDataManagerGetDataStore(WebKitWebsiteData
+ }
+ 
+ #if ENABLE(2022_GLIB_API)
+-WebKitWebsiteDataManager* webkitWebsiteDataManagerCreate(CString&& baseDataDirectory, CString&& baseCacheDirectory)
++WebKitWebsiteDataManager* webkitWebsiteDataManagerCreate(CString&& baseDataDirectory, CString&& baseCacheDirectory, double originStorageRatio, double totalStorageRatio)
+ {
+-    auto* manager = WEBKIT_WEBSITE_DATA_MANAGER(g_object_new(WEBKIT_TYPE_WEBSITE_DATA_MANAGER, nullptr));
++    auto* manager = WEBKIT_WEBSITE_DATA_MANAGER(g_object_new(WEBKIT_TYPE_WEBSITE_DATA_MANAGER,
++        "origin-storage-ratio", originStorageRatio, "total-storage-ratio", totalStorageRatio, nullptr));
+     manager->priv->baseDataDirectory = WTF::move(baseDataDirectory);
+     manager->priv->baseCacheDirectory = WTF::move(baseCacheDirectory);
+     return manager;
+diff --git a/Source/WebKit/UIProcess/API/glib/WebKitWebsiteDataManagerPrivate.h b/Source/WebKit/UIProcess/API/glib/WebKitWebsiteDataManagerPrivate.h
+index 842593c..befaa77 100644
+--- a/Source/WebKit/UIProcess/API/glib/WebKitWebsiteDataManagerPrivate.h
++++ b/Source/WebKit/UIProcess/API/glib/WebKitWebsiteDataManagerPrivate.h
+@@ -25,7 +25,7 @@
+ #include <wtf/text/CString.h>
+ 
+ #if ENABLE(2022_GLIB_API)
+-WebKitWebsiteDataManager* webkitWebsiteDataManagerCreate(CString&&, CString&&);
++WebKitWebsiteDataManager* webkitWebsiteDataManagerCreate(CString&&, CString&&, double originStorageRatio, double totalStorageRatio);
+ #endif
+ WebKit::WebsiteDataStore& webkitWebsiteDataManagerGetDataStore(WebKitWebsiteDataManager*);
+ 
