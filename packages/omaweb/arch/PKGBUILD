@@ -5,9 +5,9 @@
 # and the archive's checksum when a release moves it (../source.json).
 
 pkgname=omaweb
-_commit=c7f8273bee79834c3c66680329efd36001bbb41b
+_commit=eab72ae48a79e673782ed5ac8595c197de6ac541
 pkgver=0.1.1
-pkgrel=3
+pkgrel=4
 pkgdesc="Very light touch browser for Omarchy A's low-spec devices (Qt Quick, WPE WebKit)"
 arch=('armv7h')
 url='https://github.com/OrchardLinux/omaweb'
@@ -25,12 +25,12 @@ optdepends=(
 )
 makedepends=('cmake' 'ninja' 'pkgconf' 'wayland-protocols')
 source=("omaweb-${_commit}.tar.gz::${url}/archive/${_commit}.tar.gz")
-sha256sums=('6e6d67f39457b787b772c3d57875ff642735b594427507f566276d64eb8768e6')
+sha256sums=('55c2a1d4273874376c29725de2c496af889334d3c7d3fdff455b08956d3b41bb')
 
 build() {
     cmake -S "omaweb-${_commit}" -B build -G Ninja \
         -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
-        -DOMAWEB_DEVELOPER_BUILD=OFF
+        -DOMAWEB_DEVELOPER_BUILD=OFF -DOMAWEB_WAYLAND_SUBSURFACE=OFF
     cmake --build build
 }
 
