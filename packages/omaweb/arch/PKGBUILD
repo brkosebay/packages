@@ -1,26 +1,36 @@
-# Omaweb, the very light browser for Omarchy A's low-spec devices, from
-# OrchardLinux/omaweb, which keeps this recipe (pkgbuild/packages-recipe) and
-# builds it from each of its commits with this repository's builder. It follows
-# omaweb's releases (source.json's tag): tools/pkgrepo bump writes _commit,
-# pkgver, pkgrel and the archive's checksum when a new release moves it.
+# Omaweb, the very light browser for Omarchy A's low-spec devices, from its
+# repository. This file is the recipe of OrchardLinux/packages'
+# packages/omaweb/arch/PKGBUILD; omaweb's CI builds it, from each commit, with
+# that repository's builder. tools/pkgrepo bump writes _commit, pkgver, pkgrel
+# and the archive's checksum when a release moves it (../source.json).
 
 pkgname=omaweb
-_commit=280b82ca95c53a8f03c3bfb89b96c01ced131ec8
+_commit=c7f8273bee79834c3c66680329efd36001bbb41b
 pkgver=0.1.1
-pkgrel=1
+pkgrel=3
 pkgdesc="Very light touch browser for Omarchy A's low-spec devices (Qt Quick, WPE WebKit)"
-arch=('aarch64' 'armv7h')
+arch=('armv7h')
 url='https://github.com/OrchardLinux/omaweb'
 license=('MIT' 'CC-BY-3.0')
 # wpewebkit brings wpe-platform-2.0, EGL (mesa/libglvnd) and GLib.
-depends=('qt6-base' 'qt6-declarative' 'wpewebkit' 'hicolor-icon-theme')
-makedepends=('cmake' 'ninja' 'pkgconf')
+depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'wpewebkit' 'wayland' 'libdrm' 'hicolor-icon-theme')
+# Video is optional: the plugins and ffmpeg weigh tens of MB. A page whose
+# media needs them says which to install.
+optdepends=(
+    'gst-plugins-base: audio and video playback'
+    'gst-plugins-good: MP4 and WebM playback, VP8 and VP9'
+    'gst-plugins-bad: H.264 parsing and hardware (V4L2) decoders'
+    'gst-libav: software decoders (H.264, AAC and others)'
+    'gst-plugin-pipewire: native PipeWire audio output'
+)
+makedepends=('cmake' 'ninja' 'pkgconf' 'wayland-protocols')
 source=("omaweb-${_commit}.tar.gz::${url}/archive/${_commit}.tar.gz")
-sha256sums=('a32ac0ff780010b948aa55d3e4310a5a6b010a3a932ac6ece9c47d658c20a6a2')
+sha256sums=('6e6d67f39457b787b772c3d57875ff642735b594427507f566276d64eb8768e6')
 
 build() {
     cmake -S "omaweb-${_commit}" -B build -G Ninja \
-        -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+        -DOMAWEB_DEVELOPER_BUILD=OFF
     cmake --build build
 }
 
