@@ -1,0 +1,16 @@
+diff --git a/Source/WebKit/UIProcess/Launcher/glib/ProcessLauncherGLib.cpp b/Source/WebKit/UIProcess/Launcher/glib/ProcessLauncherGLib.cpp
+index b20208a..b6449a7 100644
+--- a/Source/WebKit/UIProcess/Launcher/glib/ProcessLauncherGLib.cpp
++++ b/Source/WebKit/UIProcess/Launcher/glib/ProcessLauncherGLib.cpp
+@@ -235,6 +235,11 @@ void ProcessLauncher::launchProcess()
+     int webkitClientSocketValue = webkitSocketPair.client.release();
+     g_subprocess_launcher_take_fd(launcher.get(), webkitClientSocketValue, webkitClientSocketValue);
+ 
++    // A cross-origin isolated web process (COOP and COEP) serves only isolated pages. As on
++    // Cocoa, SharedArrayBuffer is enabled in that process and nowhere else.
++    if (m_launchOptions.processType == ProcessLauncher::ProcessType::Web && m_client && m_client->shouldEnableSharedArrayBuffer())
++        g_subprocess_launcher_setenv(launcher.get(), "JSC_useSharedArrayBuffer", "true", TRUE);
++
+ #if USE(SYSPROF_CAPTURE)
+     UnixFileDescriptor sysprofFd;
+ 
