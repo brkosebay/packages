@@ -2,9 +2,9 @@
   "repository": "OrchardLinux/omaweb",
   "version_file": "CMakeLists.txt",
   "version_pattern": "^project\\(omaweb VERSION ([0-9.]+)",
-  "commit": "eab72ae48a79e673782ed5ac8595c197de6ac541",
-  "url": "https://github.com/OrchardLinux/omaweb/archive/eab72ae48a79e673782ed5ac8595c197de6ac541.tar.gz",
-  "sha256": "55c2a1d4273874376c29725de2c496af889334d3c7d3fdff455b08956d3b41bb",
+  "commit": "f328aab54b614f4fdbe2a5efdf8d3e655c6617b3",
+  "url": "https://github.com/OrchardLinux/omaweb/archive/f328aab54b614f4fdbe2a5efdf8d3e655c6617b3.tar.gz",
+  "sha256": "d34e7117b7ed9539e5cee31bbddf9cc2462eb6c017f66d37158b12275150f077",
   "tag": "v0.1.1",
   "version": "0.1.1",
   "track": "releases"
