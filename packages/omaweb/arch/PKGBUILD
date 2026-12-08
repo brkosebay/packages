@@ -5,9 +5,9 @@
 # and the archive's checksum when a release moves it (../source.json).
 
 pkgname=omaweb
-_commit=eab72ae48a79e673782ed5ac8595c197de6ac541
+_commit=f328aab54b614f4fdbe2a5efdf8d3e655c6617b3
 pkgver=0.1.1
-pkgrel=91
+pkgrel=92
 pkgdesc="Very light touch browser for Omarchy A's low-spec devices (Qt Quick, WPE WebKit)"
 arch=('armv7h')
 url='https://github.com/OrchardLinux/omaweb'
@@ -25,7 +25,7 @@ optdepends=(
 )
 makedepends=('cmake' 'ninja' 'pkgconf' 'wayland-protocols')
 source=("omaweb-${_commit}.tar.gz::${url}/archive/${_commit}.tar.gz")
-sha256sums=('55c2a1d4273874376c29725de2c496af889334d3c7d3fdff455b08956d3b41bb')
+sha256sums=('d34e7117b7ed9539e5cee31bbddf9cc2462eb6c017f66d37158b12275150f077')
 
 build() {
     cmake -S "omaweb-${_commit}" -B build -G Ninja \
