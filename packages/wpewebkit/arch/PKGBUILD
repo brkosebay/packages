@@ -10,7 +10,7 @@
 pkgname=wpewebkit
 epoch=1
 pkgver=2.54.4
-pkgrel=7
+pkgrel=8
 pkgdesc="Embeddable web content engine"
 url="https://wpewebkit.org"
 arch=('aarch64' 'armv7h')
@@ -124,6 +124,7 @@ source=(
   0002-threaded-compositor-video-callbacks-and-async-purge.patch
   0003-network-session-storage-ratios.patch
   0004-glib-shared-array-buffer-for-isolated-processes.patch
+  0005-navigator-hardware-concurrency-true-count.patch
   0010-webgpu-wgpu-core.patch
   0011-webgpu-wgpu-graphics.patch
   0012-webgpu-wpe-presentation-sandbox-build.patch
@@ -134,6 +135,7 @@ sha256sums=('1c26f099933666c14a87424907a67b0cb08263e8ea7c7065af644817c05051f7'
             'c6bcbb651b0b3f8c48cf621f6873d563574fe2691d8344cbb8aff93a54638181'
             '98ff1650cccb5d86f84755decfbe1fdad7393734a1ee5873e415bc3d8b8844ff'
             '0dbe5b02f632048812da545c47aceb709041cb5973def42c98f3b64f1bdf37c0'
+            '14de301db5e41ebd31c193dfe61e7e38aa175bc4dbf0ad67ae5765b0d06e3688'
             'cbd4778b2dbefa58436768e70bdc8b2aa51dd32b20cd22172ea2b04db6977087'
             'ded7822ea6880d069e7ff4195af6a93d756cb67d852ecc9871c102147d93bed2'
             'e04e6299dd89da2a8136fea8e789e52402a0c6d9ef49cce37cdd0135b196e2b3')
