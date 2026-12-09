@@ -20,8 +20,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      matrix: ${{ steps.plan.outputs.matrix }}
-      any: ${{ steps.plan.outputs.any }}
+      matrix: ${{ steps.armv7.outputs.matrix }}
+      any: ${{ steps.armv7.outputs.any }}
       publish: ${{ steps.plan.outputs.publish }}
       targets: ${{ steps.plan.outputs.targets }}
     steps:
@@ -34,6 +34,13 @@ jobs:
         env:
           PACKAGE: ${{ inputs.package }}
         run: python3 tools/pkgrepo plan ${PACKAGE:+--package "$PACKAGE"}
+      - id: armv7
+        env:
+          MATRIX: ${{ steps.plan.outputs.matrix }}
+        run: |
+          matrix=$(jq -ce '{include: [.include[] | select(.arch == "armv7h")]}' <<< "$MATRIX")
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "any=$(jq -r '.include | length > 0' <<< "$matrix")" >> "$GITHUB_OUTPUT"
   build:
     needs: plan
     if: needs.plan.outputs.any == 'true'
